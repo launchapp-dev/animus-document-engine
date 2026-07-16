@@ -16,6 +16,7 @@ import { z } from "zod";
 import { ZodError } from "zod";
 import { FormatSchema, CONTENT_TYPE, type Format } from "./spec.js";
 import { renderDocument } from "./render.js";
+import { storeDocument } from "./store.js";
 import { parseDocument, UnsupportedParse } from "./parse.js";
 import { applyEdits, type EditOp } from "./edits.js";
 import { convertTo, previewPng, previewPdf } from "./convert.js";
@@ -74,6 +75,35 @@ async function main(): Promise<void> {
           size_bytes: bytes.length,
           bytes_base64: bytes.toString("base64"),
         });
+      } catch (e) {
+        return fail(errText(e));
+      }
+    },
+  );
+
+  server.registerTool(
+    "store_document",
+    {
+      title: "Render + store a document to S3",
+      description:
+        "Render a spec to real Office bytes AND persist them to S3 in one call, returning { s3_key, size_bytes, " +
+        "url, content_type, filename }. This is the in-container authoring path: a workflow agent calls this, then " +
+        "create_subjects a `document` with the returned s3_key + its own owner/visibility. Requires S3_* env " +
+        "(present in the portal container). Pass owner (the requester's user id) and visibility ('private'|'org') so " +
+        "the S3 key is organized sensibly; the subject you create is what enforces access.",
+      inputSchema: {
+        format: FormatSchema.describe("xlsx | pptx | docx"),
+        spec: z.record(z.unknown()).describe("The document spec matching the format's schema."),
+        title: z.string().optional().describe("Document title (used to derive a filename)."),
+        owner: z.string().optional().describe("The requesting user's id (organizes the key; set the same value as the subject's owner_id)."),
+        visibility: z.enum(["private", "org"]).optional().describe("'private' or 'org' — organizes the key under the owner or a shared workspace path."),
+        filename: z.string().optional().describe("Optional explicit filename; otherwise derived from the title + format."),
+      },
+    },
+    async ({ format, spec, title, owner, visibility, filename }) => {
+      try {
+        const r = await storeDocument(format as Format, spec, { owner, visibility, title, filename });
+        return ok(r);
       } catch (e) {
         return fail(errText(e));
       }
