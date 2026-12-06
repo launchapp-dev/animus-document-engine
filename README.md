@@ -85,3 +85,8 @@ tsx scripts/mcp-smoke.ts   # spawn the built server, call tools over MCP
   faithfully round-trip arbitrary decks/docs); the engine errors loudly rather than
   silently dropping content.
 - **Convert/preview** — via LibreOffice-WASM.
+
+
+---
+
+Built and maintained by [Launchapp](https://launchapp.dev), a founder-led AI and software engineering company. We train AI, build with AI, and train teams to use it. Need help with [MCP servers](https://launchapp.dev/services/mcp-server-development)? [Talk to the founders](https://launchapp.dev/contact).
